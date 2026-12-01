@@ -1576,11 +1576,57 @@ function insertDroppedBest(gi,tj){   // ＋N 按钮：自动在整趟里找能�
   insertDropped(gi,tj,pos);
   toast('已排入 '+(trB.rider?trB.rider.name:'')+' 趟第 '+(pos+1)+' 位，时间/里程已重算');}
 
+/* ===== 报价计算（班价＝点数档×去程公里档查 RIDER_TAB，随方案实时变化） ===== */
+var Q_PB=['≤2点','3~4点','5~6点','7点+'],Q_KB=['≤3km','4~8km','9~13km','14~18km','19km+'];
+function quoteOf(P){
+  var q={total:0,trips:[],byRider:{},bySess:{},cap:[],meals:0,perMeal:0};
+  (P.trips||[]).forEach(function(tr,ti){
+    var v=tr._v||{},rp=v.rp||{p:0};
+    var pb=tr.seg.length<=2?0:tr.seg.length<=4?1:tr.seg.length<=6?2:3;
+    var kb=v.kmOut<=3?0:v.kmOut<=8?1:v.kmOut<=13?2:v.kmOut<=18?3:4;
+    var nm=(tr.rider&&tr.rider.name)||'未分派';
+    q.total+=rp.p;
+    q.meals+=(v.meals||0);
+    q.trips.push({ti:ti,rider:nm,pts:tr.seg.length,km:v.kmOut||0,p:rp.p,meals:v.meals||0,pb:pb,kb:kb,cap:!!rp.cap,sess:tr.sess});
+    q.byRider[nm]=(q.byRider[nm]||0)+rp.p;
+    q.bySess[tr.sess]=(q.bySess[tr.sess]||0)+rp.p;
+    if(rp.cap)q.cap.push({ti:ti,pts:tr.seg.length,km:v.kmOut||0});
+  });
+  q.perMeal=q.total/Math.max(1,q.meals);
+  return q;
+}
+function quoteHtml(P,Q){
+  if(!Q.trips.length)return '<div class="mut">当前没有可报价的趟（点位全部未排）。</div>';
+  var rows=Q.trips.map(function(q){
+    var no=P.trips.slice(0,q.ti).filter(function(t){return t.sess===q.sess;}).length+1;
+    var tag=(P.sessions.length>1?(q.sess==='d'?'🌙':'🌞'):'')+'第'+no+'趟';
+    return '<tr><td>'+tag+'</td><td>'+escHtml(q.rider)+'</td>'
+      +'<td style="text-align:center">'+q.pts+' 点</td>'
+      +'<td style="text-align:center">'+q.km.toFixed(1)+' km</td>'
+      +'<td style="text-align:center;color:#7f8c8d">'+Q_PB[q.pb]+'×'+Q_KB[q.kb]+'</td>'
+      +'<td style="text-align:center">'+q.meals+' 餐</td>'
+      +'<td style="text-align:right"><b>'+q.p+' 元</b></td>'
+      +'<td style="text-align:right;color:#7f8c8d">'+(q.p/Math.max(1,q.meals)).toFixed(1)+'</td></tr>';
+  }).join('');
+  var byR=Object.keys(Q.byRider).map(function(k){return escHtml(k)+' <b>'+Q.byRider[k]+'</b> 元';}).join('　·　');
+  var byS=Object.keys(Q.bySess).map(function(k){return (k==='d'?'🌙晚窗':'🌞午窗')+' <b>'+Q.bySess[k]+'</b> 元';}).join('　·　');
+  return '<table style="width:100%;font-size:12.5px;border-collapse:collapse">'
+    +'<thead><tr style="color:#7f8c8d;text-align:left"><th>趟次</th><th>骑手</th><th style="text-align:center">点数</th><th style="text-align:center">去程</th><th style="text-align:center">档位</th><th style="text-align:center">餐</th><th style="text-align:right">班价</th><th style="text-align:right">元/餐</th></tr></thead>'
+    +'<tbody>'+rows
+    +'<tr style="font-weight:bold;background:#eef7f1"><td colspan="5">合计 '+Q.trips.length+' 趟</td><td style="text-align:center">'+Q.meals+' 餐</td><td style="text-align:right">'+Q.total+' 元</td><td style="text-align:right">'+Q.perMeal.toFixed(1)+'</td></tr>'
+    +'</tbody></table>'
+    +(Object.keys(Q.byRider).length>1?('<div class="mut" style="margin-top:6px">👤 按骑手：'+byR+'</div>'):'')
+    +(P.sessions.length>1?('<div class="mut" style="margin-top:4px">🕒 按时段：'+byS+'</div>'):'')
+    +'<div class="mut" style="margin-top:4px">口径：整趟班价＝点数×去程公里查价目表（骑手薪资方案）；不含跑腿/闪送、超时补偿与外部加价</div>'
+    +(Q.cap.length?('<div class="risk y" style="margin-top:6px">⚠️ 有 '+Q.cap.length+' 趟超出价目表（点数>8 或 去程>22km），已按最高档计，价目表不覆盖，建议拆趟</div>'):'');
+}
+
 /* ===== 5. 输出渲染 ===== */
 function renderResult(){
   var P=planOut,el=document.getElementById('result');
   var lateTrips=P.trips.filter(function(tr){return tr._v.late;});
   var overTrips=P.trips.filter(function(tr){return tr._v.over&&tr.seg.length>1;});
+  var Q=quoteOf(P);
   var html='';
   if(!P.trips.length){
     html+='<div class="concl">🗑 所有点位已删减——在下方「未排」里拖回/排回任意一趟可重新上线</div>';
@@ -1588,7 +1634,10 @@ function renderResult(){
   html+='<div class="concl">✅ 共 <b>'+P.trips.length+'</b> 趟｜<b>'+P.totMeals+'</b> 餐｜'
     +(P.sessions.length>1?P.sessions.filter(function(s){return s.trips.length;}).map(function(s){return (s.key==='d'?'🌙晚窗':'🌞午窗')+' '+min2hm(s.trips[0].dep)+'出发 · '+min2hm(s.fin)+'送完 '+s.trips.length+'趟';}).join('｜'):(min2hm(P.trips[0].dep)+' 出发 · '+min2hm(P.fin)+' 送完'))
     +(lateTrips.length?(' <span style="color:#ffd7d0">｜⚠️ '+lateTrips.length+' 趟有晚点风险</span>'):'｜全程无晚点风险')
+    +'｜💰 报价 <b>'+Q.total+'</b> 元 · 餐均 <b>'+Q.perMeal.toFixed(1)+'</b> 元/餐'
     +(P.apiFail?'<br><small>⚠️ 高德 API 部分失败，已按直线×1.35 估算</small>':'<br><small>里程按高德骑行/步行路线实测</small>')+'</div>';
+  html+='<details class="ref card" id="quoteBox" open><summary>💰 报价明细 <b style="color:#1e8449">'+Q.total+' 元</b>（'+Q.trips.length+' 趟 · '+Q.meals+' 餐 · 餐均 '+Q.perMeal.toFixed(1)+' 元/餐）· 班价按点数×去程公里查价目表</summary>'
+    +'<div class="body">'+quoteHtml(P,Q)+'</div></details>';
   P.risks.forEach(function(r){html+='<div class="risk '+r.lv+'">'+r.txt+'</div>';});
   var prevS=null,sessNo={},sd=null,asks=[];
   P.trips.forEach(function(tr,ti){

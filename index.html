@@ -2667,7 +2667,7 @@ function isJunkLine(s){
 /* ============================================================
    10. 周报看板（懒加载 ECharts；每周只改 WK 对象里的数据）
    ============================================================ */
-var WK={
+var WK_PREV={
   range:'11.19 – 11.25',
   kpis:[
     {label:'域外餐均配送费',value:'7.36',unit:'元/餐',delta:'WoW -0.21 元（上周 7.57）· 971.10 元 ÷ 132 餐',warn:false},
@@ -2708,8 +2708,46 @@ trips:[   // 每趟集约装载：lbl=轴标签 n=餐数 min=趟时长(分) dep/
 {lbl:'周三③',n:7,min:60,dep:'16:45',arr:'17:45',rider:'王师傅',seg:'晚',pts:7}
   ]
 };
+var WK={
+  range:'11.26 – 12.02',
+  kpis:[
+    {label:'域外餐均配送费',value:'8.25',unit:'元/餐',delta:'WoW +0.89 元（上周 7.36）· 684.40 元 ÷ 83 餐',warn:false},
+    {label:'第三方餐均',value:'10.44',unit:'元/餐',delta:'WoW -0.73 元（上周 11.17）· 19 餐 198.40 元',warn:true},
+    {label:'集约配送餐均',value:'7.59',unit:'元/餐',delta:'WoW +0.84 元（上周 6.75）· 486.00 元 ÷ 64 餐',warn:false},
+    {label:'全口径餐均（含自提自配）',value:'6.28',unit:'元/餐',delta:'684.40 元 ÷ 109 餐（自配 26 餐 0 元）',warn:false},
+    {label:'集约趟覆盖（师傅）',value:'77.1',unit:'%',delta:'64/83 餐 · 王周冯三师傅 10 趟，WoW -9.3pp',warn:false},
+    {label:'履约异常',value:'4',unit:'起4餐',delta:'WoW -1 起 · 周3/王1，最长晚 40 分（黎黎 12.01 13:10 vs 12:30）',warn:true}
+  ],
+  costDesc:'第三方 19 餐 198.40 元，占周成本 29.0%（WoW +8.3pp）、占付费餐数 22.9%（WoW +9.3pp），餐均 10.44 元（WoW -0.73 元）',
+  dailyDesc:'全周 83 餐 684.40 元（经营口径，自配 26 餐 0 元未计入）；绿=集约、黄=第三方散单，橙线=当日餐均配送费（当日总费用÷当日付费餐数，自配餐不计）；11.28 周六仅 3 单全第三方、11.29 周日无单',
+  foot:'数据源：11.26-12.02 履约明细，109 行 = 109 餐、85 单；其中自配 26 餐（青度地推团单为主，0 元）不计入经营口径；经营口径 83 餐、配送费 684.40 元、付费餐均 8.25 元（把钱花在自配餐上的话全口径 109 餐为 6.28 元）；王师傅 45 餐 316.00 元（7.02）、周师傅 13 餐 130.00 元（10.00）、冯师傅 6 餐 40.00 元（6.67，本周新增）、第三方 19 餐 198.40 元（10.44）；迟到口径=超用户要求时间窗末（单时点取该时点）10 分以上：全周 4 餐，周师傅 3 餐（黎黎 12.01 晚 40 分、肉多多 11.30 晚 29 分、王凡 11.30 晚 20 分）、王师傅 1 餐（黎黎 11.26 晚 38 分），另 1 餐晚 0-10 分、40 餐提前 30 分以上；趟数为师傅实际车次：周四 3 趟（王）、周五 2 趟（王+周）、周一 1 趟（周 3+王 5 同车 8 餐）、周二 2 趟（王含第三方 1 单、周含自配）、周三 2 趟（王+冯），11.28 周六 3 单全第三方、11.29 周日无单',
+  days:['11.26','11.27','11.28','11.29','11.30','12.01','12.02'],
+  orders:[20,18,3,0,22,20,26],          // 每日总餐数
+  tp:[1,6,3,0,6,3,0],                   // 每日第三方单量
+  sp:[0,1,0,0,8,7,10],                  // 每日自配餐数（0 元，不计入当日餐均）
+  fees:[153.2,145.7,42.9,0,146.2,106.4,90.0],  // 每日配送费
+  cost:[                                // 成本结构（元）
+    {name:'王师傅 45餐',v:316.0,c:'#2e9e6b'},
+    {name:'第三方 19餐',v:198.4,c:'#e6a23c'},
+    {name:'周师傅 13餐',v:130.0,c:'#e87ea1'},
+    {name:'冯师傅 6餐',v:40.0,c:'#7f8c8d'}
+  ],
+trips:[   // 每趟集约装载：lbl=轴标签 n=餐数 min=趟时长(分) dep/arr=出发到达 rider=骑手 seg=午/晚 pts=点位数
+{lbl:'周四①',n:10,min:128,dep:'11:00',arr:'13:08',rider:'王师傅',seg:'午',pts:9},
+{lbl:'周四②',n:5,min:70,dep:'11:00',arr:'12:10',rider:'王师傅',seg:'午',pts:4},
+{lbl:'周四③',n:4,min:72,dep:'16:40',arr:'17:52',rider:'王师傅',seg:'晚',pts:4},
+{lbl:'周五①',n:7,min:56,dep:'11:00',arr:'11:56',rider:'王师傅',seg:'午',pts:6},
+{lbl:'周五②',n:4,min:53,dep:'11:00',arr:'11:53',rider:'周师傅',seg:'午',pts:4},
+{lbl:'周一①',n:8,min:74,dep:'11:00',arr:'12:14',rider:'周师傅',seg:'午',pts:8},
+{lbl:'周二①',n:5,min:52,dep:'11:00',arr:'11:52',rider:'王师傅',seg:'午',pts:5},
+{lbl:'周二②',n:6,min:130,dep:'11:00',arr:'13:10',rider:'周师傅',seg:'午',pts:6},
+{lbl:'周三①',n:10,min:72,dep:'10:48',arr:'12:00',rider:'王师傅',seg:'午',pts:9},
+{lbl:'周三②',n:6,min:55,dep:'16:35',arr:'17:30',rider:'冯师傅',seg:'晚',pts:5}
+  ]
+};
 var WK_CURRENT=WK;
 var WK_ARCHIVE={
+'11.19 – 11.25':WK_PREV,
 '11.12 – 11.18':{
   range:'11.12 – 11.18',
   kpis:[
@@ -2885,12 +2923,12 @@ function wkRender(){
       label:{formatter:'{d}%',color:'#41544c',fontSize:11},
       itemStyle:{borderColor:'#fff',borderWidth:2}}]
   });
-  var avgFee=WK.fees.map(function(f,i){return Math.round(f/WK.orders[i]*10)/10;});
+  var avgFee=WK.fees.map(function(f,i){var pd=WK.orders[i]-((WK.sp&&WK.sp[i])||0);return pd>0?Math.round(f/pd*10)/10:null;});
   var c2=echarts.init(document.getElementById('wk-daily'));
   c2.setOption({
     tooltip:{trigger:'axis',formatter:function(ps){
-      var i=WK.days.indexOf(ps[0].axisValue),s=ps[0].axisValue+'：总 '+WK.orders[i]+' 单<br/>';
-      ps.forEach(function(p){if(p.seriesName!=='合计')s+=p.marker+p.seriesName+'：'+p.value+(p.seriesName==='餐均配送费(元/餐)'?' 元/餐':' 单')+'<br/>';});
+      var i=WK.days.indexOf(ps[0].axisValue),s=ps[0].axisValue+'：总 '+WK.orders[i]+' 餐<br/>';
+      ps.forEach(function(p){if(p.value==null)return;if(p.seriesName!=='合计')s+=p.marker+p.seriesName+'：'+p.value+(p.seriesName==='餐均配送费(元/餐)'?' 元/餐':' 单')+'<br/>';});
       return s;
     }},
     legend:{data:['集约单量','第三方单量','餐均配送费(元/餐)'],top:0,right:0,textStyle:{color:'#8a968f',fontSize:12}},
@@ -2922,7 +2960,7 @@ function wkRender(){
    +'晚趟均 '+avg(evT,function(t){return t.n;})+' 餐 / 单趟约 '+avg(evT,function(t){return t.min;})+' 分｜'
    +'趟均覆盖 <b>'+avg(rid,function(t){return t.pts;})+'</b> 个点位（1km 内并计），每点位带 '
    +Math.round(rid.reduce(function(s,t){return s+t.n;},0)/rid.reduce(function(s,t){return s+t.pts;},0)*10)/10+' 餐（自配不计）｜柱色：'
-   +WK.cost.map(function(c){return ({'#2e9e6b':'绿','#e87ea1':'粉','#4a9d8e':'青','#c8d6cf':'灰','#e6a23c':'黄','#8fd4b4':'浅绿'})[c.c]+'='+c.name.replace(/\s*\d+餐.*$|\s*\d+单.*$/,'');}).join('、')+'，同色分段以白色虚线分隔';
+   +WK.cost.map(function(c){return ({'#2e9e6b':'绿','#e87ea1':'粉','#4a9d8e':'青','#c8d6cf':'灰','#e6a23c':'黄','#8fd4b4':'浅绿','#7f8c8d':'深灰'})[c.c]+'='+c.name.replace(/\s*\d+餐.*$|\s*\d+单.*$/,'');}).join('、')+'，同色分段以白色虚线分隔';
   var days=dayOrd.map(function(k){
     var ts=trips.filter(function(t){return t.lbl.indexOf(k)===0;});
     if(!ts.length)return null;

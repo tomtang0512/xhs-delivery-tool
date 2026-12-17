@@ -500,7 +500,7 @@ cloudBoot();   // 开页即对齐云端：云端较新拉取覆盖，本地较�
   customers.forEach(function(c){if(marks.indexOf(c.name)>-1)hit++;});
   if(hit>=2){customers=DEFAULT_CUSTOMERS.slice();saveJSON('customers',customers);}
 })();
-/* ===== 2. 报单解析（原样移植 v2.68） ===== */
+/* ===== 2. 报单解析（原样移植 v2.69） ===== */
 function nrmTxt(s){return (s||'').toLowerCase().replace(/[\s，,。：:；;（）()【】\[\]\-—_·、.～~]/g,'');}
 function addrRuns(s){return nrmTxt(s).split(/\d+/).filter(function(x){return x.length>=3;});}
 function escHtml(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -2963,19 +2963,35 @@ function wkSwitch(key){
     sel.appendChild(b);
   });
 })();
+var __wkPending=[];
 function wkLoadEcharts(cb){
-  if(window.echarts)return cb();
+  if(window.echarts){if(cb)cb();return;}
+  if(cb)__wkPending.push(cb);
+  if(window.__wkLoading)return;
+  window.__wkLoading=true;
   var srcs=['./echarts.min.js','https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js','https://registry.npmmirror.com/echarts/5.5.0/files/dist/echarts.min.js','https://cdn.bootcdn.net/ajax/libs/echarts/5.5.0/echarts.min.js'];
   var i=0;
+  function fire(){
+    window.__wkLoading=false;
+    var q=__wkPending.splice(0);
+    q.forEach(function(f){try{f();}catch(e){}});
+  }
   (function next(){
-    if(i>=srcs.length){var el=document.getElementById('wk-kpis');if(el)el.insertAdjacentHTML('afterend','<div style="color:#c66;font-size:13px">📊 图表库加载失败，请检查网络后刷新重试（KPI 与表格文字不受影响）</div>');return;}
+    if(window.echarts){fire();return;}
+    if(i>=srcs.length){
+      window.__wkLoading=false;
+      var el=document.getElementById('wk-kpis');
+      if(el&&!document.getElementById('wk-err'))el.insertAdjacentHTML('afterend','<div id="wk-err" style="color:#c66;font-size:13px">📊 图表库加载失败，请检查网络后刷新重试（KPI 与表格文字不受影响）</div>');
+      return;
+    }
     var s=document.createElement('script');
     s.src=srcs[i++];
-    s.onload=cb;
+    s.onload=function(){setTimeout(next,80);};
     s.onerror=function(){s.remove();next();};
     document.head.appendChild(s);
   })();
 }
+window.addEventListener('load',function(){setTimeout(function(){if(!window.echarts)wkLoadEcharts(null);},600);});
 function wkRenderStatic(){
   document.getElementById('wk-range').textContent='（'+WK.range+'）';
   document.getElementById('wk-title').textContent=(WK===WK_CURRENT)?'本周配送周报':'历史周报';

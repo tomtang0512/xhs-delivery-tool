@@ -313,6 +313,28 @@ function loadBc(){
         var t=String(rc.type||'').split('·').pop().trim();if(t&&b.tps.indexOf(t)<0)b.tps.push(t);
       });
       bcMap=m;
+      /* 档案回填电话：客诉记录有 customerName+phone，客户档案同名且无电话 → 回填（同名多地址一并回填），恢复「电话+客户名」双匹配 */
+      var nmPh={};
+      d.records.forEach(function(rc){
+        var ph2=normPhone(rc.phone),nm2=String(rc.customerName||'').trim();
+        if(!ph2||!nm2)return;
+        if(!nmPh[nm2]||String(rc.date||'')>nmPh[nm2].d)nmPh[nm2]={ph:ph2,d:String(rc.date||'')};
+      });
+      var backfilled=0;
+      pts.forEach(function(p){
+        var x=nmPh[String(p.name||'').trim()];
+        if(x&&!normPhone(p.phone)){p.phone=x.ph;backfilled++;}
+      });
+      if(backfilled){
+        try{
+          var cusAll=JSON.parse(localStorage.getItem('customers')||'[]');
+          cusAll.forEach(function(c){
+            var x=nmPh[String(c.name||'').trim()];
+            if(x&&!normPhone(c.phone))c.phone=x.ph;
+          });
+          localStorage.setItem('customers',JSON.stringify(cusAll));
+        }catch(e){}
+      }
       markers.forEach(function(mk){   // 地图红边：电话+客户名双命中的点描红（setContent 重设，避免被地图重绘覆盖）
         if(bcHit(pts[mk.i])){
           try{mk.dot.setOptions({strokeColor:'#e4572e',strokeWeight:3.5});}catch(e){}
